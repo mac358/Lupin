@@ -247,9 +247,10 @@
         <canvas id="gameCanvas"></canvas>
 
         <div id="ui" class="hidden">
-            <div>LIFE: <span id="lifeDisplay">♥♥♥</span></div>
-            <div>KEYS: <span id="keyDisplay">0/3</span></div>
-            <div>SCORE: <span id="scoreDisplay">0</span></div>
+            <div>STAGE <span id="stageDisplay">1</span></div>
+            <div><span id="lifeDisplay">♥♥♥</span></div>
+            <div>🔑<span id="keyDisplay">0/3</span></div>
+            <div><span id="scoreDisplay">0</span></div>
         </div>
 
         <!-- タイトル画面 -->
@@ -292,8 +293,10 @@
 
         <!-- クリア -->
         <div id="clearScreen" class="screen-overlay hidden">
-            <h1 style="color:#0f0">STAGE CLEAR!</h1>
-            <div style="font-size:20px;margin:20px">SCORE: <span id="clearScore">0</span></div>
+            <h1 style="color:#ffd700">ALL CLEAR!</h1>
+            <h2 style="color:#0f0">CONGRATULATIONS!</h2>
+            <div style="font-size:16px;margin:15px">FINAL SCORE</div>
+            <div style="font-size:28px;color:#ffd700;margin:10px"><span id="clearScore">0</span></div>
             <button class="menu-btn" id="clearTitleBtn">TITLE</button>
         </div>
 
@@ -388,7 +391,9 @@ let gameState = 'title';
 let selectedChar = null;
 let score = 0;
 let keysCollected = 0;
+let currentStage = 1;
 const TOTAL_KEYS = 3;
+const MAX_STAGE = 3;
 
 // 入力
 const keys = { left: false, right: false, down: false, jump: false, attack: false };
@@ -510,21 +515,23 @@ class Player {
         this.x += this.vx;
         this.y += this.vy;
 
-        // 床との衝突
+        // 床との衝突（改善版）
         this.onGround = false;
         for (const p of platforms) {
+            // プレイヤーの前フレームの底辺位置
+            const prevBottom = this.y + this.height - this.vy;
+
             if (this.collidesWith(p)) {
-                // 上から着地
-                if (this.vy > 0 && this.y + this.height - this.vy <= p.y + 5) {
+                // 上から着地（落下中で、前フレームで床より上にいた）
+                if (this.vy > 0 && prevBottom <= p.y + 2) {
                     this.y = p.y - this.height;
                     this.vy = 0;
                     this.onGround = true;
                 }
-                // 横から
-                else if (this.vx > 0) {
-                    this.x = p.x - this.width;
-                } else if (this.vx < 0) {
-                    this.x = p.x + p.width;
+                // 下から頭をぶつけた
+                else if (this.vy < 0 && this.y - this.vy >= p.y + p.height - 2) {
+                    this.y = p.y + p.height;
+                    this.vy = 0;
                 }
             }
         }
@@ -533,11 +540,10 @@ class Player {
         if (this.x < 0) this.x = 0;
         if (this.x > LEVEL_WIDTH - this.width) this.x = LEVEL_WIDTH - this.width;
 
-        // 落下
-        if (this.y > CONFIG.HEIGHT + 50) {
+        // 落下（画面外に落ちた場合のみ）
+        if (this.y > CONFIG.HEIGHT + 100) {
             this.takeDamage();
-            this.x = 30;
-            this.y = 200;
+            this.respawn();
         }
 
         // 状態更新
@@ -586,6 +592,14 @@ class Player {
         this.invincibleTimer = CONFIG.INVINCIBLE_TIME;
         playSound('damage');
         if (this.life <= 0) gameOver();
+    }
+
+    respawn() {
+        // 最寄りの安全な位置にリスポーン
+        this.x = Math.max(30, camera.x + 50);
+        this.y = 200;
+        this.vy = 0;
+        this.vx = 0;
     }
 
     draw() {
@@ -765,7 +779,7 @@ class Player {
 // 警備員クラス
 // ============================================
 class Guard {
-    constructor(x, y, left, right) {
+    constructor(x, y, left, right, speed = 1) {
         this.x = x;
         this.y = y;
         this.width = 16;
@@ -773,7 +787,7 @@ class Guard {
         this.patrolLeft = left;
         this.patrolRight = right;
         this.facing = 1;
-        this.speed = 1;
+        this.speed = speed;
         this.animFrame = 0;
         this.animTimer = 0;
         this.alive = true;
@@ -994,18 +1008,41 @@ function createStage() {
         decorations.push({ type: 'light', x: x, y: 40, w: 12, h: 30 });
     }
 
-    // === 鍵 ===
-    items.push(new Key(180, 115));
-    items.push(new Key(650, 220));
-    items.push(new Key(950, 115));
+    // === 鍵（ステージごとに位置を変える）===
+    if (currentStage === 1) {
+        items.push(new Key(180, 115));
+        items.push(new Key(650, 220));
+        items.push(new Key(950, 115));
+    } else if (currentStage === 2) {
+        items.push(new Key(300, 220));
+        items.push(new Key(550, 115));
+        items.push(new Key(1100, 115));
+    } else {
+        items.push(new Key(200, 220));
+        items.push(new Key(700, 115));
+        items.push(new Key(1200, 220));
+    }
 
-    // === 敵（警備員）===
-    enemies.push(new Guard(150, 228, 100, 300));
-    enemies.push(new Guard(450, 228, 380, 580));
-    enemies.push(new Guard(500, 118, 410, 680));
-    enemies.push(new Guard(850, 228, 750, 1000));
-    enemies.push(new Guard(900, 118, 770, 1020));
-    enemies.push(new Guard(1200, 228, 1100, 1350));
+    // === 敵（ステージごとに増加・高速化）===
+    const enemySpeed = 0.8 + currentStage * 0.4; // 1.2, 1.6, 2.0
+
+    enemies.push(new Guard(150, 228, 100, 300, enemySpeed));
+    enemies.push(new Guard(450, 228, 380, 580, enemySpeed));
+    enemies.push(new Guard(500, 118, 410, 680, enemySpeed));
+    enemies.push(new Guard(850, 228, 750, 1000, enemySpeed));
+
+    if (currentStage >= 2) {
+        enemies.push(new Guard(250, 118, 100, 320, enemySpeed));
+        enemies.push(new Guard(700, 228, 600, 800, enemySpeed));
+    }
+
+    if (currentStage >= 3) {
+        enemies.push(new Guard(900, 118, 770, 1020, enemySpeed * 1.2));
+        enemies.push(new Guard(1100, 228, 1000, 1250, enemySpeed * 1.2));
+        enemies.push(new Guard(350, 228, 280, 450, enemySpeed));
+    }
+
+    enemies.push(new Guard(1200, 228, 1100, 1350, enemySpeed));
 
     // === 出口ドア ===
     exitDoor = { x: 1320, y: 190, width: 40, height: 70 };
@@ -1502,6 +1539,7 @@ function updateUI() {
     document.getElementById('lifeDisplay').textContent = life;
     document.getElementById('keyDisplay').textContent = `${keysCollected}/${TOTAL_KEYS}`;
     document.getElementById('scoreDisplay').textContent = score;
+    document.getElementById('stageDisplay').textContent = currentStage;
 }
 
 function gameOver() {
@@ -1514,18 +1552,39 @@ function gameOver() {
 }
 
 function stageClear() {
-    gameState = 'clear';
-    stopBGM();
-    document.getElementById('ui').classList.add('hidden');
-    document.getElementById('mobileControls').classList.add('hidden');
-    document.getElementById('clearScore').textContent = score;
-    document.getElementById('clearScreen').classList.remove('hidden');
+    score += 1000 * currentStage; // ステージクリアボーナス
+
+    if (currentStage >= MAX_STAGE) {
+        // 全ステージクリア
+        gameState = 'clear';
+        stopBGM();
+        document.getElementById('ui').classList.add('hidden');
+        document.getElementById('mobileControls').classList.add('hidden');
+        document.getElementById('clearScore').textContent = score;
+        document.getElementById('clearScreen').classList.remove('hidden');
+    } else {
+        // 次のステージへ
+        currentStage++;
+        nextStage();
+    }
+}
+
+function nextStage() {
+    keysCollected = 0;
+    player.x = 30;
+    player.y = 200;
+    player.vx = 0;
+    player.vy = 0;
+    camera.x = 0;
+    createStage();
+    playSound('key'); // ステージ開始音
 }
 
 function startGame() {
     gameState = 'playing';
     score = 0;
     keysCollected = 0;
+    currentStage = 1;
     player = new Player(30, 200, selectedChar);
     createStage();
     document.getElementById('selectScreen').classList.add('hidden');
