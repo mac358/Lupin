@@ -15,6 +15,8 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
+            overscroll-behavior: none;
+            -webkit-overflow-scrolling: none;
         }
 
         body {
@@ -28,13 +30,14 @@
             font-family: 'MS Gothic', 'Courier New', monospace;
             overflow: hidden;
             touch-action: none;
-            padding: 5px;
+            overscroll-behavior: none;
+            padding: 10px;
         }
 
         #gameContainer {
             position: relative;
-            width: 100%;
-            max-width: 480px;
+            width: calc(100% - 20px);
+            max-width: 400px;
             image-rendering: pixelated;
             image-rendering: crisp-edges;
         }
@@ -43,7 +46,7 @@
             display: block;
             width: 100%;
             height: auto;
-            border: 3px solid #333;
+            border: 2px solid #333;
             image-rendering: pixelated;
             image-rendering: crisp-edges;
         }
@@ -1125,24 +1128,44 @@ function drawExitDoor() {
 
     const unlocked = keysCollected >= TOTAL_KEYS;
 
-    // 特別なドア
+    // 光のエフェクト（アンロック時）
+    if (unlocked) {
+        const glow = Math.sin(Date.now() / 200) * 0.3 + 0.5;
+        ctx.fillStyle = `rgba(255,215,0,${glow * 0.5})`;
+        ctx.fillRect(dx - 15, exitDoor.y - 15, exitDoor.width + 30, exitDoor.height + 20);
+    }
+
+    // 特別なドア（大きく表示）
     ctx.fillStyle = unlocked ? '#FFD700' : '#555';
-    ctx.fillRect(dx - 4, exitDoor.y - 4, exitDoor.width + 8, exitDoor.height + 4);
+    ctx.fillRect(dx - 5, exitDoor.y - 5, exitDoor.width + 10, exitDoor.height + 5);
     ctx.fillStyle = unlocked ? '#FFA500' : '#333';
     ctx.fillRect(dx, exitDoor.y, exitDoor.width, exitDoor.height);
 
+    // ドアの装飾
+    ctx.fillStyle = unlocked ? '#FFE44D' : '#444';
+    ctx.fillRect(dx + 5, exitDoor.y + 10, exitDoor.width - 10, 20);
+    ctx.fillRect(dx + 5, exitDoor.y + 40, exitDoor.width - 10, 20);
+
     // EXIT表示
     ctx.fillStyle = '#FFF';
-    ctx.font = '10px monospace';
+    ctx.font = 'bold 12px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('EXIT', dx + exitDoor.width / 2, exitDoor.y + 35);
+    ctx.fillText('GOAL', dx + exitDoor.width / 2, exitDoor.y - 10);
 
     if (!unlocked) {
-        ctx.fillText('🔒', dx + exitDoor.width / 2, exitDoor.y + 50);
+        ctx.fillStyle = '#F00';
+        ctx.font = '16px monospace';
+        ctx.fillText('🔒', dx + exitDoor.width / 2, exitDoor.y + 45);
+        ctx.fillStyle = '#AAA';
+        ctx.font = '8px monospace';
+        ctx.fillText(`${keysCollected}/${TOTAL_KEYS}`, dx + exitDoor.width / 2, exitDoor.y + 60);
     } else {
-        // 光るエフェクト
-        ctx.fillStyle = `rgba(255,215,0,${0.3 + Math.sin(Date.now() / 150) * 0.2})`;
-        ctx.fillRect(dx - 2, exitDoor.y - 2, exitDoor.width + 4, exitDoor.height + 2);
+        // キラキラエフェクト
+        const sparkle = Math.floor(Date.now() / 100) % 4;
+        ctx.fillStyle = '#FFF';
+        const sparkX = [dx - 5, dx + exitDoor.width + 5, dx + exitDoor.width / 2, dx + exitDoor.width / 2];
+        const sparkY = [exitDoor.y + 20, exitDoor.y + 40, exitDoor.y, exitDoor.y + 60];
+        ctx.fillRect(sparkX[sparkle] - 2, sparkY[sparkle] - 2, 4, 4);
     }
 }
 
@@ -1463,7 +1486,7 @@ function checkCollisions() {
     }
 
     // 出口
-    if (keysCollected >= TOTAL_KEYS) {
+    if (exitDoor && keysCollected >= TOTAL_KEYS) {
         if (player.x < exitDoor.x + exitDoor.width && player.x + player.width > exitDoor.x &&
             player.y < exitDoor.y + exitDoor.height && player.y + player.height > exitDoor.y) {
             stageClear();
@@ -1606,6 +1629,29 @@ document.addEventListener('keyup', e => {
         case 'Space': keys.jump = false; break;
         case 'KeyZ': keys.attack = false; break;
     }
+});
+
+// スワイプで戻るのを防止
+document.addEventListener('touchstart', e => {
+    if (gameState === 'playing') {
+        // ボタン以外のタッチを無効化
+        if (!e.target.classList.contains('mobile-btn') &&
+            !e.target.classList.contains('menu-btn')) {
+            e.preventDefault();
+        }
+    }
+}, { passive: false });
+
+document.addEventListener('touchmove', e => {
+    if (gameState === 'playing') {
+        e.preventDefault();
+    }
+}, { passive: false });
+
+// 戻るジェスチャー防止
+window.history.pushState(null, null, window.location.href);
+window.addEventListener('popstate', () => {
+    window.history.pushState(null, null, window.location.href);
 });
 
 // モバイル
