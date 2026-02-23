@@ -11,26 +11,39 @@
             box-sizing: border-box;
         }
 
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
         body {
             background: #000;
             display: flex;
-            justify-content: center;
+            flex-direction: column;
+            justify-content: flex-start;
             align-items: center;
             min-height: 100vh;
+            min-height: 100dvh;
             font-family: 'MS Gothic', 'Courier New', monospace;
             overflow: hidden;
             touch-action: none;
+            padding: 5px;
         }
 
         #gameContainer {
             position: relative;
+            width: 100%;
+            max-width: 480px;
             image-rendering: pixelated;
             image-rendering: crisp-edges;
         }
 
         #gameCanvas {
             display: block;
-            border: 4px solid #333;
+            width: 100%;
+            height: auto;
+            border: 3px solid #333;
             image-rendering: pixelated;
             image-rendering: crisp-edges;
         }
@@ -40,11 +53,11 @@
             top: 0;
             left: 0;
             width: 100%;
-            padding: 6px 12px;
+            padding: 4px 8px;
             display: flex;
             justify-content: space-between;
             color: #fff;
-            font-size: 14px;
+            font-size: clamp(10px, 3vw, 14px);
             text-shadow: 1px 1px #000;
             pointer-events: none;
             z-index: 10;
@@ -67,35 +80,36 @@
         }
 
         .screen-overlay h1 {
-            font-size: 52px;
+            font-size: clamp(32px, 10vw, 52px);
             color: #FF0000;
             text-shadow: 3px 3px #8B0000, 5px 5px #000;
             margin-bottom: 8px;
-            letter-spacing: 6px;
-        }
-
-        .screen-overlay h2 {
-            font-size: 18px;
-            color: #ffd700;
-            margin-bottom: 25px;
             letter-spacing: 4px;
         }
 
-        .subtitle {
-            font-size: 13px;
-            color: #888;
+        .screen-overlay h2 {
+            font-size: clamp(14px, 4vw, 18px);
+            color: #ffd700;
             margin-bottom: 20px;
+            letter-spacing: 3px;
+        }
+
+        .subtitle {
+            font-size: clamp(11px, 3vw, 13px);
+            color: #888;
+            margin-bottom: 15px;
         }
 
         .menu-btn {
             font-family: inherit;
-            font-size: 16px;
-            padding: 10px 30px;
-            margin: 6px;
+            font-size: clamp(14px, 4vw, 16px);
+            padding: 10px 25px;
+            margin: 5px;
             background: linear-gradient(180deg, #8b0000 0%, #4a0000 100%);
             border: 2px solid #ffd700;
             color: #fff;
             cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .menu-btn:hover, .menu-btn:active {
@@ -104,18 +118,22 @@
 
         .char-select-container {
             display: flex;
-            gap: 25px;
-            margin: 15px 0;
+            gap: 15px;
+            margin: 10px 0;
+            flex-wrap: wrap;
+            justify-content: center;
+            padding: 0 10px;
         }
 
         .char-card {
-            width: 150px;
-            padding: 15px;
+            width: clamp(110px, 35vw, 150px);
+            padding: 10px;
             background: #1a1a1a;
             border: 3px solid #444;
             border-radius: 8px;
             cursor: pointer;
             text-align: center;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .char-card:hover, .char-card.selected {
@@ -127,27 +145,27 @@
         }
 
         .char-portrait {
-            width: 80px;
-            height: 100px;
-            margin: 0 auto 10px;
+            width: 60px;
+            height: 80px;
+            margin: 0 auto 8px;
         }
 
         .char-name {
-            font-size: 16px;
+            font-size: clamp(12px, 4vw, 16px);
             color: #ffd700;
-            margin-bottom: 5px;
+            margin-bottom: 3px;
         }
 
         .char-weapon {
-            font-size: 12px;
+            font-size: clamp(10px, 3vw, 12px);
             color: #aaa;
         }
 
         .controls-info {
-            margin-top: 15px;
+            margin-top: 10px;
             text-align: center;
             color: #aaa;
-            font-size: 12px;
+            font-size: clamp(10px, 2.5vw, 12px);
             line-height: 1.8;
         }
 
@@ -159,33 +177,33 @@
 
         /* モバイルコントロール */
         #mobileControls {
-            position: absolute;
-            bottom: 5px;
+            position: fixed;
+            bottom: 10px;
             left: 0;
             width: 100%;
             display: flex;
             justify-content: space-between;
-            padding: 0 10px;
-            z-index: 50;
+            padding: 0 15px;
+            z-index: 200;
             pointer-events: none;
         }
 
         .mobile-dpad {
             display: grid;
-            grid-template-columns: repeat(3, 44px);
-            grid-template-rows: repeat(2, 44px);
-            gap: 3px;
+            grid-template-columns: repeat(3, 50px);
+            grid-template-rows: repeat(2, 50px);
+            gap: 4px;
             pointer-events: auto;
         }
 
         .mobile-btn {
-            width: 44px;
-            height: 44px;
-            background: rgba(255, 255, 255, 0.2);
-            border: 2px solid rgba(255, 255, 255, 0.4);
-            border-radius: 6px;
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-radius: 8px;
             color: #fff;
-            font-size: 18px;
+            font-size: 20px;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -198,26 +216,27 @@
         }
 
         .mobile-btn:active, .mobile-btn.active {
-            background: rgba(255, 215, 0, 0.5);
+            background: rgba(255, 215, 0, 0.6);
+            transform: scale(0.95);
         }
 
         .mobile-actions {
             display: flex;
-            gap: 10px;
+            gap: 15px;
             align-items: flex-end;
             pointer-events: auto;
         }
 
         .action-btn {
-            width: 64px;
-            height: 64px;
+            width: 70px;
+            height: 70px;
             border-radius: 50%;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: bold;
         }
 
-        .btn-jump { background: rgba(0, 180, 0, 0.5); border-color: #0c0; }
-        .btn-attack { background: rgba(200, 50, 50, 0.5); border-color: #c55; }
+        .btn-jump { background: rgba(0, 180, 0, 0.6); border-color: #0c0; }
+        .btn-attack { background: rgba(200, 50, 50, 0.6); border-color: #c55; }
     </style>
 </head>
 <body>
@@ -275,18 +294,19 @@
             <button class="menu-btn" id="clearTitleBtn">TITLE</button>
         </div>
 
-        <!-- モバイルコントロール -->
-        <div id="mobileControls" class="hidden">
-            <div class="mobile-dpad">
-                <div></div><div></div><div></div>
-                <div class="mobile-btn" id="btnLeft">◀</div>
-                <div class="mobile-btn" id="btnDown">▼</div>
-                <div class="mobile-btn" id="btnRight">▶</div>
-            </div>
-            <div class="mobile-actions">
-                <button class="mobile-btn action-btn btn-attack" id="btnAttack">攻撃</button>
-                <button class="mobile-btn action-btn btn-jump" id="btnJump">跳</button>
-            </div>
+    </div>
+
+    <!-- モバイルコントロール（画面下部に固定） -->
+    <div id="mobileControls" class="hidden">
+        <div class="mobile-dpad">
+            <div></div><div></div><div></div>
+            <div class="mobile-btn" id="btnLeft">◀</div>
+            <div class="mobile-btn" id="btnDown">▼</div>
+            <div class="mobile-btn" id="btnRight">▶</div>
+        </div>
+        <div class="mobile-actions">
+            <button class="mobile-btn action-btn btn-attack" id="btnAttack">攻撃</button>
+            <button class="mobile-btn action-btn btn-jump" id="btnJump">跳</button>
         </div>
     </div>
 
