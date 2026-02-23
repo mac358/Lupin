@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:www.youtube.com)",
+      "WebSearch",
+      "Bash(claude --version:*)",
+      "Bash(explorer.exe phantom.html)"
+    ]
+  }
+}

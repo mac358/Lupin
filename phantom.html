@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LUPIN - THE MANSION</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'MS Gothic', 'Courier New', monospace;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        #gameCanvas {
+            display: block;
+            border: 4px solid #333;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 6px 12px;
+            display: flex;
+            justify-content: space-between;
+            color: #fff;
+            font-size: 14px;
+            text-shadow: 1px 1px #000;
+            pointer-events: none;
+            z-index: 10;
+            background: rgba(0,0,0,0.5);
+        }
+
+        .screen-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: #000;
+            color: #fff;
+            z-index: 100;
+        }
+
+        .screen-overlay h1 {
+            font-size: 52px;
+            color: #FF0000;
+            text-shadow: 3px 3px #8B0000, 5px 5px #000;
+            margin-bottom: 8px;
+            letter-spacing: 6px;
+        }
+
+        .screen-overlay h2 {
+            font-size: 18px;
+            color: #ffd700;
+            margin-bottom: 25px;
+            letter-spacing: 4px;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: #888;
+            margin-bottom: 20px;
+        }
+
+        .menu-btn {
+            font-family: inherit;
+            font-size: 16px;
+            padding: 10px 30px;
+            margin: 6px;
+            background: linear-gradient(180deg, #8b0000 0%, #4a0000 100%);
+            border: 2px solid #ffd700;
+            color: #fff;
+            cursor: pointer;
+        }
+
+        .menu-btn:hover, .menu-btn:active {
+            background: linear-gradient(180deg, #b22222 0%, #8b0000 100%);
+        }
+
+        .char-select-container {
+            display: flex;
+            gap: 25px;
+            margin: 15px 0;
+        }
+
+        .char-card {
+            width: 150px;
+            padding: 15px;
+            background: #1a1a1a;
+            border: 3px solid #444;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .char-card:hover, .char-card.selected {
+            border-color: #ffd700;
+        }
+
+        .char-card.selected {
+            background: #3a1a1a;
+        }
+
+        .char-portrait {
+            width: 80px;
+            height: 100px;
+            margin: 0 auto 10px;
+        }
+
+        .char-name {
+            font-size: 16px;
+            color: #ffd700;
+            margin-bottom: 5px;
+        }
+
+        .char-weapon {
+            font-size: 12px;
+            color: #aaa;
+        }
+
+        .controls-info {
+            margin-top: 15px;
+            text-align: center;
+            color: #aaa;
+            font-size: 12px;
+            line-height: 1.8;
+        }
+
+        .controls-info span {
+            color: #ffd700;
+        }
+
+        .hidden { display: none !important; }
+
+        /* モバイルコントロール */
+        #mobileControls {
+            position: absolute;
+            bottom: 5px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 10px;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        .mobile-dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 44px);
+            grid-template-rows: repeat(2, 44px);
+            gap: 3px;
+            pointer-events: auto;
+        }
+
+        .mobile-btn {
+            width: 44px;
+            height: 44px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 6px;
+            color: #fff;
+            font-size: 18px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+            pointer-events: auto;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            cursor: pointer;
+        }
+
+        .mobile-btn:active, .mobile-btn.active {
+            background: rgba(255, 215, 0, 0.5);
+        }
+
+        .mobile-actions {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            pointer-events: auto;
+        }
+
+        .action-btn {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .btn-jump { background: rgba(0, 180, 0, 0.5); border-color: #0c0; }
+        .btn-attack { background: rgba(200, 50, 50, 0.5); border-color: #c55; }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+
+        <div id="ui" class="hidden">
+            <div>LIFE: <span id="lifeDisplay">♥♥♥</span></div>
+            <div>KEYS: <span id="keyDisplay">0/3</span></div>
+            <div>SCORE: <span id="scoreDisplay">0</span></div>
+        </div>
+
+        <!-- タイトル画面 -->
+        <div id="titleScreen" class="screen-overlay">
+            <h1>LUPIN</h1>
+            <h2>THE MANSION</h2>
+            <div class="subtitle">~ 黄金の館 ~</div>
+            <button class="menu-btn" id="startBtn">GAME START</button>
+            <div class="controls-info">
+                <div><span>←→</span> 移動 / <span>↓</span> しゃがみ</div>
+                <div><span>SPACE</span> ジャンプ / <span>Z</span> 攻撃</div>
+            </div>
+        </div>
+
+        <!-- キャラクター選択 -->
+        <div id="selectScreen" class="screen-overlay hidden">
+            <h2>SELECT CHARACTER</h2>
+            <div class="char-select-container">
+                <div class="char-card" data-char="lupin">
+                    <div class="char-portrait" id="lupinPortrait"></div>
+                    <div class="char-name">ルパン</div>
+                    <div class="char-weapon">パンチ攻撃</div>
+                </div>
+                <div class="char-card" data-char="goemon">
+                    <div class="char-portrait" id="goemonPortrait"></div>
+                    <div class="char-name">五右衛門</div>
+                    <div class="char-weapon">斬鉄剣</div>
+                </div>
+            </div>
+            <button class="menu-btn hidden" id="confirmBtn">決定</button>
+        </div>
+
+        <!-- ゲームオーバー -->
+        <div id="gameOverScreen" class="screen-overlay hidden">
+            <h1 style="color:#f00">GAME OVER</h1>
+            <div style="font-size:20px;margin:20px">SCORE: <span id="finalScore">0</span></div>
+            <button class="menu-btn" id="retryBtn">RETRY</button>
+            <button class="menu-btn" id="titleBtn">TITLE</button>
+        </div>
+
+        <!-- クリア -->
+        <div id="clearScreen" class="screen-overlay hidden">
+            <h1 style="color:#0f0">STAGE CLEAR!</h1>
+            <div style="font-size:20px;margin:20px">SCORE: <span id="clearScore">0</span></div>
+            <button class="menu-btn" id="clearTitleBtn">TITLE</button>
+        </div>
+
+        <!-- モバイルコントロール -->
+        <div id="mobileControls" class="hidden">
+            <div class="mobile-dpad">
+                <div></div><div></div><div></div>
+                <div class="mobile-btn" id="btnLeft">◀</div>
+                <div class="mobile-btn" id="btnDown">▼</div>
+                <div class="mobile-btn" id="btnRight">▶</div>
+            </div>
+            <div class="mobile-actions">
+                <button class="mobile-btn action-btn btn-attack" id="btnAttack">攻撃</button>
+                <button class="mobile-btn action-btn btn-jump" id="btnJump">跳</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+// ============================================
+// LUPIN - THE MANSION
+// ファミコン風 横スクロールアクション
+// ============================================
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// ゲーム設定
+const CONFIG = {
+    WIDTH: 480,
+    HEIGHT: 320,
+    GRAVITY: 0.5,
+    PLAYER_SPEED: 2.5,
+    JUMP_POWER: -10,
+    MAX_LIFE: 3,
+    INVINCIBLE_TIME: 2000
+};
+
+canvas.width = CONFIG.WIDTH;
+canvas.height = CONFIG.HEIGHT;
+
+// ファミコン風カラーパレット
+const COLORS = {
+    // 背景
+    SKY_BLUE: '#5CE1E6',      // 明るい水色の壁
+    WALL_LINE: '#E8D44D',     // 黄色い縦ライン
+
+    // 床
+    FLOOR_RED: '#8B2323',     // 赤茶色の床
+    FLOOR_DARK: '#5C1818',    // 床の下面
+
+    // ドア
+    DOOR_ORANGE: '#D4883C',   // オレンジ茶色のドア
+    DOOR_DARK: '#A05A20',     // ドアの影
+    DOOR_PANEL: '#C07830',    // ドアのパネル
+
+    // 家具
+    SOFA_PURPLE: '#6B238E',   // 紫のソファ
+    SOFA_LIGHT: '#8B44AE',    // ソファのハイライト
+    CHAIR_BLACK: '#1A1A1A',   // 黒い椅子
+    TABLE_BLACK: '#2A2A2A',   // テーブル
+
+    // 照明
+    LIGHT_WHITE: '#F0F0F0',   // 壁の照明
+    LIGHT_GLOW: '#FFFFA0',    // 照明の光
+
+    // ルパン
+    LUPIN_JACKET: '#2E8B2E',  // 緑のジャケット（TV2nd風）
+    LUPIN_SHIRT: '#FFD700',   // 黄色いネクタイ/シャツ
+    LUPIN_PANTS: '#1A1A1A',   // 黒いズボン
+    LUPIN_SKIN: '#FFDAB9',    // 肌色
+    LUPIN_HAIR: '#1A1A1A',    // 黒髪
+
+    // 五右衛門
+    GOEMON_ROBE: '#F5F5F5',   // 白い着物
+    GOEMON_BELT: '#4169E1',   // 青い帯
+    GOEMON_HAIR: '#1A1A1A',   // 黒髪
+    GOEMON_SKIN: '#FFDAB9',   // 肌色
+
+    // 警備員
+    GUARD_UNIFORM: '#2B2B5C', // 紺色の制服
+    GUARD_SKIN: '#DEB887',    // 肌色
+    GUARD_HAT: '#1A1A3C',     // 帽子
+
+    // アイテム
+    KEY_GOLD: '#FFD700',      // 金色の鍵
+};
+
+// ゲーム状態
+let gameState = 'title';
+let selectedChar = null;
+let score = 0;
+let keysCollected = 0;
+const TOTAL_KEYS = 3;
+
+// 入力
+const keys = { left: false, right: false, down: false, jump: false, attack: false };
+let attackPressed = false;
+
+// オブジェクト
+let player = null;
+let platforms = [];
+let enemies = [];
+let items = [];
+let decorations = [];
+let bullets = [];
+let exitDoor = null;
+
+// カメラ
+let camera = { x: 0 };
+const LEVEL_WIDTH = 1400;
+
+// ============================================
+// プレイヤークラス
+// ============================================
+class Player {
+    constructor(x, y, type) {
+        this.x = x;
+        this.y = y;
+        this.type = type; // 'lupin' or 'goemon'
+        this.width = 16;
+        this.height = 32;
+        this.vx = 0;
+        this.vy = 0;
+        this.onGround = false;
+        this.facing = 1;
+        this.life = CONFIG.MAX_LIFE;
+
+        this.state = 'idle'; // idle, run, jump, crouch, attack
+        this.animFrame = 0;
+        this.animTimer = 0;
+
+        this.invincible = false;
+        this.invincibleTimer = 0;
+
+        this.attacking = false;
+        this.attackTimer = 0;
+        this.attackCooldown = 0;
+        this.attackHit = false;
+    }
+
+    update(dt) {
+        // タイマー
+        if (this.attackCooldown > 0) this.attackCooldown -= dt;
+        if (this.invincibleTimer > 0) {
+            this.invincibleTimer -= dt;
+            if (this.invincibleTimer <= 0) this.invincible = false;
+        }
+
+        // 攻撃中
+        if (this.attacking) {
+            this.attackTimer -= dt;
+            if (this.attackTimer <= 0) {
+                this.attacking = false;
+                this.attackHit = false;
+            }
+        }
+
+        // 移動（攻撃中は移動不可）
+        if (!this.attacking) {
+            if (keys.down && this.onGround) {
+                this.state = 'crouch';
+                this.vx = 0;
+            } else {
+                if (keys.left) {
+                    this.vx = -CONFIG.PLAYER_SPEED;
+                    this.facing = -1;
+                } else if (keys.right) {
+                    this.vx = CONFIG.PLAYER_SPEED;
+                    this.facing = 1;
+                } else {
+                    this.vx = 0;
+                }
+            }
+        } else {
+            this.vx = 0;
+        }
+
+        // ジャンプ
+        if (keys.jump && this.onGround && this.state !== 'crouch') {
+            this.vy = CONFIG.JUMP_POWER;
+            this.onGround = false;
+            playSound('jump');
+        }
+
+        // 攻撃
+        if (keys.attack && !attackPressed && this.attackCooldown <= 0 && this.state !== 'crouch') {
+            this.attacking = true;
+            this.attackTimer = 300;
+            this.attackHit = false;
+            attackPressed = true;
+
+            if (this.type === 'lupin') {
+                // ルパン：銃を発射
+                this.attackCooldown = 350;
+                const bulletX = this.facing === 1 ? this.x + this.width : this.x - 8;
+                const bulletY = this.y + 14;
+                bullets.push(new Bullet(bulletX, bulletY, this.facing));
+                playSound('shoot');
+            } else {
+                // 五右衛門：刀で斬る
+                this.attackCooldown = 450;
+                playSound('slash');
+            }
+        }
+        if (!keys.attack) attackPressed = false;
+
+        // 重力
+        this.vy += CONFIG.GRAVITY;
+        if (this.vy > 12) this.vy = 12;
+
+        // 移動
+        this.x += this.vx;
+        this.y += this.vy;
+
+        // 床との衝突
+        this.onGround = false;
+        for (const p of platforms) {
+            if (this.collidesWith(p)) {
+                // 上から着地
+                if (this.vy > 0 && this.y + this.height - this.vy <= p.y + 5) {
+                    this.y = p.y - this.height;
+                    this.vy = 0;
+                    this.onGround = true;
+                }
+                // 横から
+                else if (this.vx > 0) {
+                    this.x = p.x - this.width;
+                } else if (this.vx < 0) {
+                    this.x = p.x + p.width;
+                }
+            }
+        }
+
+        // 画面端
+        if (this.x < 0) this.x = 0;
+        if (this.x > LEVEL_WIDTH - this.width) this.x = LEVEL_WIDTH - this.width;
+
+        // 落下
+        if (this.y > CONFIG.HEIGHT + 50) {
+            this.takeDamage();
+            this.x = 30;
+            this.y = 200;
+        }
+
+        // 状態更新
+        if (this.attacking) {
+            this.state = 'attack';
+        } else if (keys.down && this.onGround) {
+            this.state = 'crouch';
+        } else if (!this.onGround) {
+            this.state = 'jump';
+        } else if (Math.abs(this.vx) > 0.5) {
+            this.state = 'run';
+        } else {
+            this.state = 'idle';
+        }
+
+        // アニメーション
+        this.animTimer += dt;
+        if (this.animTimer > 100) {
+            this.animTimer = 0;
+            this.animFrame = (this.animFrame + 1) % 4;
+        }
+    }
+
+    collidesWith(obj) {
+        return this.x < obj.x + obj.width &&
+               this.x + this.width > obj.x &&
+               this.y < obj.y + obj.height &&
+               this.y + this.height > obj.y;
+    }
+
+    getAttackBox() {
+        // 近接攻撃の判定範囲
+        const range = this.type === 'goemon' ? 28 : 20;
+        return {
+            x: this.facing === 1 ? this.x + this.width - 4 : this.x - range + 4,
+            y: this.y + 4,
+            width: range,
+            height: this.height - 8
+        };
+    }
+
+    takeDamage() {
+        if (this.invincible) return;
+        this.life--;
+        this.invincible = true;
+        this.invincibleTimer = CONFIG.INVINCIBLE_TIME;
+        playSound('damage');
+        if (this.life <= 0) gameOver();
+    }
+
+    draw() {
+        const dx = Math.floor(this.x - camera.x);
+        const dy = Math.floor(this.y);
+
+        // 無敵点滅
+        if (this.invincible && Math.floor(Date.now() / 80) % 2 === 0) return;
+
+        ctx.save();
+        ctx.translate(dx + this.width / 2, dy);
+        ctx.scale(this.facing, 1);
+        ctx.translate(-this.width / 2, 0);
+
+        if (this.type === 'lupin') {
+            this.drawLupin();
+        } else {
+            this.drawGoemon();
+        }
+
+        ctx.restore();
+
+        // 攻撃エフェクト
+        if (this.attacking && this.attackTimer > 150) {
+            const box = this.getAttackBox();
+            ctx.fillStyle = 'rgba(255,255,255,0.4)';
+            ctx.fillRect(box.x - camera.x, box.y, box.width, box.height);
+        }
+    }
+
+    drawLupin() {
+        const runOffset = this.state === 'run' ? Math.sin(this.animFrame * Math.PI / 2) * 2 : 0;
+
+        if (this.state === 'crouch') {
+            // しゃがみ
+            ctx.fillStyle = COLORS.LUPIN_JACKET;
+            ctx.fillRect(1, 16, 14, 10);
+            ctx.fillStyle = COLORS.LUPIN_SKIN;
+            ctx.fillRect(3, 8, 10, 10);
+            ctx.fillStyle = COLORS.LUPIN_HAIR;
+            ctx.fillRect(3, 5, 10, 6);
+            ctx.fillRect(1, 8, 4, 5);
+            ctx.fillStyle = COLORS.LUPIN_PANTS;
+            ctx.fillRect(2, 26, 12, 6);
+        } else if (this.state === 'attack') {
+            // 銃を構えて発射
+            ctx.fillStyle = COLORS.LUPIN_PANTS;
+            ctx.fillRect(3, 22, 5, 10);
+            ctx.fillRect(8, 22, 5, 10);
+            ctx.fillStyle = COLORS.LUPIN_JACKET;
+            ctx.fillRect(2, 10, 12, 13);
+            // 伸ばした腕（銃を持っている）
+            ctx.fillStyle = COLORS.LUPIN_SKIN;
+            ctx.fillRect(12, 12, 8, 4);
+            // 銃
+            ctx.fillStyle = '#333';
+            ctx.fillRect(18, 10, 10, 4);
+            ctx.fillRect(18, 14, 4, 5);
+            // マズルフラッシュ
+            if (this.attackTimer > 200) {
+                ctx.fillStyle = '#FF0';
+                ctx.fillRect(28, 9, 6, 6);
+                ctx.fillStyle = '#FFF';
+                ctx.fillRect(30, 10, 3, 4);
+            }
+            // 頭
+            ctx.fillStyle = COLORS.LUPIN_SKIN;
+            ctx.fillRect(3, 0, 10, 11);
+            ctx.fillStyle = COLORS.LUPIN_HAIR;
+            ctx.fillRect(3, -2, 10, 6);
+            ctx.fillRect(1, 2, 4, 6);
+            ctx.fillStyle = '#000';
+            ctx.fillRect(9, 4, 2, 2);
+        } else {
+            // 通常・走り・ジャンプ
+            // 足
+            ctx.fillStyle = COLORS.LUPIN_PANTS;
+            if (this.state === 'run') {
+                ctx.fillRect(3 + runOffset, 22, 5, 10);
+                ctx.fillRect(8 - runOffset, 22, 5, 10);
+            } else if (this.state === 'jump') {
+                ctx.fillRect(2, 20, 6, 8);
+                ctx.fillRect(8, 24, 6, 8);
+            } else {
+                ctx.fillRect(3, 22, 5, 10);
+                ctx.fillRect(8, 22, 5, 10);
+            }
+            // 体（緑ジャケット）
+            ctx.fillStyle = COLORS.LUPIN_JACKET;
+            ctx.fillRect(2, 10, 12, 13);
+            // ネクタイ
+            ctx.fillStyle = COLORS.LUPIN_SHIRT;
+            ctx.fillRect(7, 11, 2, 8);
+            // 頭
+            ctx.fillStyle = COLORS.LUPIN_SKIN;
+            ctx.fillRect(3, 0, 10, 11);
+            // 髪（もみあげ付き）
+            ctx.fillStyle = COLORS.LUPIN_HAIR;
+            ctx.fillRect(3, -2, 10, 6);
+            ctx.fillRect(1, 2, 4, 6);
+            // 目
+            ctx.fillStyle = '#000';
+            ctx.fillRect(9, 4, 2, 2);
+        }
+    }
+
+    drawGoemon() {
+        const runOffset = this.state === 'run' ? Math.sin(this.animFrame * Math.PI / 2) * 2 : 0;
+
+        if (this.state === 'crouch') {
+            ctx.fillStyle = COLORS.GOEMON_ROBE;
+            ctx.fillRect(1, 14, 14, 12);
+            ctx.fillStyle = COLORS.GOEMON_BELT;
+            ctx.fillRect(1, 22, 14, 3);
+            ctx.fillStyle = COLORS.GOEMON_SKIN;
+            ctx.fillRect(3, 6, 10, 10);
+            ctx.fillStyle = COLORS.GOEMON_HAIR;
+            ctx.fillRect(3, 2, 10, 8);
+            ctx.fillRect(11, 0, 4, 12);
+        } else if (this.state === 'attack') {
+            // 斬撃
+            ctx.fillStyle = COLORS.GOEMON_ROBE;
+            ctx.fillRect(3, 20, 5, 12);
+            ctx.fillRect(8, 20, 5, 12);
+            ctx.fillRect(2, 8, 12, 13);
+            ctx.fillStyle = COLORS.GOEMON_BELT;
+            ctx.fillRect(2, 17, 12, 3);
+            // 刀を振る
+            ctx.fillStyle = '#C0C0C0';
+            ctx.save();
+            ctx.translate(14, 8);
+            ctx.rotate(-0.5);
+            ctx.fillRect(0, -2, 28, 3);
+            ctx.restore();
+            // 頭
+            ctx.fillStyle = COLORS.GOEMON_SKIN;
+            ctx.fillRect(3, -2, 10, 11);
+            ctx.fillStyle = COLORS.GOEMON_HAIR;
+            ctx.fillRect(3, -5, 10, 8);
+            ctx.fillRect(11, -7, 4, 14);
+            ctx.fillStyle = '#000';
+            ctx.fillRect(9, 3, 2, 2);
+        } else {
+            // 通常
+            ctx.fillStyle = COLORS.GOEMON_ROBE;
+            if (this.state === 'run') {
+                ctx.fillRect(3 + runOffset, 20, 5, 12);
+                ctx.fillRect(8 - runOffset, 20, 5, 12);
+            } else if (this.state === 'jump') {
+                ctx.fillRect(2, 18, 6, 10);
+                ctx.fillRect(8, 22, 6, 10);
+            } else {
+                ctx.fillRect(3, 20, 5, 12);
+                ctx.fillRect(8, 20, 5, 12);
+            }
+            ctx.fillRect(2, 8, 12, 13);
+            ctx.fillStyle = COLORS.GOEMON_BELT;
+            ctx.fillRect(2, 17, 12, 3);
+            // 腰の刀
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(13, 14, 4, 3);
+            ctx.fillStyle = '#C0C0C0';
+            ctx.fillRect(15, 10, 2, 10);
+            // 頭
+            ctx.fillStyle = COLORS.GOEMON_SKIN;
+            ctx.fillRect(3, -2, 10, 11);
+            ctx.fillStyle = COLORS.GOEMON_HAIR;
+            ctx.fillRect(3, -5, 10, 8);
+            ctx.fillRect(11, -7, 4, 14);
+            ctx.fillStyle = '#000';
+            ctx.fillRect(9, 3, 2, 2);
+        }
+    }
+}
+
+// ============================================
+// 警備員クラス
+// ============================================
+class Guard {
+    constructor(x, y, left, right) {
+        this.x = x;
+        this.y = y;
+        this.width = 16;
+        this.height = 32;
+        this.patrolLeft = left;
+        this.patrolRight = right;
+        this.facing = 1;
+        this.speed = 1;
+        this.animFrame = 0;
+        this.animTimer = 0;
+        this.alive = true;
+        this.deathTimer = 0;
+    }
+
+    update(dt) {
+        if (!this.alive) {
+            this.deathTimer -= dt;
+            return;
+        }
+
+        this.x += this.speed * this.facing;
+
+        if (this.x <= this.patrolLeft) {
+            this.x = this.patrolLeft;
+            this.facing = 1;
+        } else if (this.x >= this.patrolRight) {
+            this.x = this.patrolRight;
+            this.facing = -1;
+        }
+
+        this.animTimer += dt;
+        if (this.animTimer > 150) {
+            this.animTimer = 0;
+            this.animFrame = (this.animFrame + 1) % 2;
+        }
+    }
+
+    die() {
+        this.alive = false;
+        this.deathTimer = 400;
+        score += 200;
+        playSound('hit');
+    }
+
+    draw() {
+        const dx = Math.floor(this.x - camera.x);
+        if (dx < -20 || dx > CONFIG.WIDTH + 20) return;
+
+        ctx.save();
+        ctx.translate(dx + this.width / 2, this.y);
+        ctx.scale(this.facing, 1);
+        ctx.translate(-this.width / 2, 0);
+
+        if (!this.alive) {
+            ctx.globalAlpha = this.deathTimer / 400;
+        }
+
+        const walk = this.animFrame * 2;
+
+        // 足
+        ctx.fillStyle = '#333';
+        ctx.fillRect(3 + walk, 22, 5, 10);
+        ctx.fillRect(8 - walk, 22, 5, 10);
+        // 体（紺色制服）
+        ctx.fillStyle = COLORS.GUARD_UNIFORM;
+        ctx.fillRect(2, 10, 12, 13);
+        // 頭
+        ctx.fillStyle = COLORS.GUARD_SKIN;
+        ctx.fillRect(3, 0, 10, 12);
+        // 帽子
+        ctx.fillStyle = COLORS.GUARD_HAT;
+        ctx.fillRect(2, -2, 12, 5);
+        ctx.fillRect(0, 3, 16, 2);
+        // 目
+        ctx.fillStyle = '#000';
+        ctx.fillRect(5, 5, 2, 2);
+        ctx.fillRect(9, 5, 2, 2);
+
+        ctx.restore();
+    }
+}
+
+// ============================================
+// 鍵クラス
+// ============================================
+class Key {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.width = 14;
+        this.height = 14;
+        this.collected = false;
+        this.bob = Math.random() * Math.PI * 2;
+    }
+
+    update(dt) {
+        this.bob += dt * 0.005;
+    }
+
+    draw() {
+        if (this.collected) return;
+        const dx = this.x - camera.x;
+        const dy = this.y + Math.sin(this.bob) * 3;
+
+        // 鍵
+        ctx.fillStyle = COLORS.KEY_GOLD;
+        ctx.beginPath();
+        ctx.arc(dx + 7, dy + 5, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(dx + 5, dy + 8, 4, 8);
+        ctx.fillRect(dx + 9, dy + 11, 3, 2);
+        ctx.fillRect(dx + 9, dy + 14, 2, 2);
+
+        // キラキラ
+        if (Math.floor(Date.now() / 200) % 2 === 0) {
+            ctx.fillStyle = '#FFF';
+            ctx.fillRect(dx + 3, dy + 2, 2, 2);
+        }
+    }
+}
+
+// ============================================
+// 銃弾クラス（ルパン用）
+// ============================================
+class Bullet {
+    constructor(x, y, direction) {
+        this.x = x;
+        this.y = y;
+        this.width = 8;
+        this.height = 4;
+        this.speed = 8;
+        this.direction = direction;
+        this.alive = true;
+    }
+
+    update(dt) {
+        this.x += this.speed * this.direction;
+
+        // 画面外で消滅
+        if (this.x < camera.x - 50 || this.x > camera.x + CONFIG.WIDTH + 50) {
+            this.alive = false;
+        }
+    }
+
+    draw() {
+        if (!this.alive) return;
+        const dx = this.x - camera.x;
+
+        // 銃弾本体
+        ctx.fillStyle = '#FFD700';
+        ctx.fillRect(dx, this.y, this.width, this.height);
+
+        // 発光エフェクト
+        ctx.fillStyle = '#FFF';
+        ctx.fillRect(dx + (this.direction === 1 ? this.width - 2 : 0), this.y + 1, 2, 2);
+
+        // 軌跡
+        ctx.fillStyle = 'rgba(255, 200, 0, 0.5)';
+        ctx.fillRect(dx - this.direction * 6, this.y + 1, 6, 2);
+    }
+
+    collidesWith(obj) {
+        return this.x < obj.x + obj.width &&
+               this.x + this.width > obj.x &&
+               this.y < obj.y + obj.height &&
+               this.y + this.height > obj.y;
+    }
+}
+
+// ============================================
+// ステージ生成
+// ============================================
+function createStage() {
+    platforms = [];
+    enemies = [];
+    items = [];
+    decorations = [];
+    bullets = [];
+
+    // === 床 ===
+    // 1階の床
+    platforms.push({ x: 0, y: 260, width: LEVEL_WIDTH, height: 60 });
+
+    // 2階の床
+    platforms.push({ x: 60, y: 150, width: 280, height: 16 });
+    platforms.push({ x: 400, y: 150, width: 300, height: 16 });
+    platforms.push({ x: 760, y: 150, width: 280, height: 16 });
+    platforms.push({ x: 1100, y: 150, width: 300, height: 16 });
+
+    // 階段的な足場
+    platforms.push({ x: 350, y: 205, width: 40, height: 12 });
+    platforms.push({ x: 710, y: 205, width: 40, height: 12 });
+    platforms.push({ x: 1050, y: 205, width: 40, height: 12 });
+
+    // === 装飾 ===
+    // ドア（1階）
+    decorations.push({ type: 'door', x: 30, y: 190, w: 36, h: 70 });
+    decorations.push({ type: 'door', x: 200, y: 190, w: 36, h: 70 });
+    decorations.push({ type: 'door', x: 500, y: 190, w: 36, h: 70 });
+    decorations.push({ type: 'door', x: 800, y: 190, w: 36, h: 70 });
+    decorations.push({ type: 'door', x: 1000, y: 190, w: 36, h: 70 });
+    decorations.push({ type: 'door', x: 1200, y: 190, w: 36, h: 70 });
+
+    // ドア（2階）
+    decorations.push({ type: 'door', x: 100, y: 80, w: 36, h: 70 });
+    decorations.push({ type: 'door', x: 250, y: 80, w: 36, h: 70 });
+    decorations.push({ type: 'door', x: 450, y: 80, w: 36, h: 70 });
+    decorations.push({ type: 'door', x: 600, y: 80, w: 36, h: 70 });
+    decorations.push({ type: 'door', x: 850, y: 80, w: 36, h: 70 });
+    decorations.push({ type: 'door', x: 1150, y: 80, w: 36, h: 70 });
+
+    // ソファ（2階）
+    decorations.push({ type: 'sofa', x: 150, y: 110, w: 50, h: 40 });
+    decorations.push({ type: 'sofa', x: 900, y: 110, w: 50, h: 40 });
+
+    // テーブルと椅子（1階）
+    decorations.push({ type: 'table', x: 600, y: 230, w: 40, h: 30 });
+    decorations.push({ type: 'chair', x: 580, y: 228, w: 16, h: 32 });
+    decorations.push({ type: 'chair', x: 644, y: 228, w: 16, h: 32 });
+
+    decorations.push({ type: 'table', x: 1100, y: 230, w: 40, h: 30 });
+    decorations.push({ type: 'chair', x: 1080, y: 228, w: 16, h: 32 });
+
+    // 壁の照明
+    for (let x = 80; x < LEVEL_WIDTH; x += 180) {
+        decorations.push({ type: 'light', x: x, y: 40, w: 12, h: 30 });
+    }
+
+    // === 鍵 ===
+    items.push(new Key(180, 115));
+    items.push(new Key(650, 220));
+    items.push(new Key(950, 115));
+
+    // === 敵（警備員）===
+    enemies.push(new Guard(150, 228, 100, 300));
+    enemies.push(new Guard(450, 228, 380, 580));
+    enemies.push(new Guard(500, 118, 410, 680));
+    enemies.push(new Guard(850, 228, 750, 1000));
+    enemies.push(new Guard(900, 118, 770, 1020));
+    enemies.push(new Guard(1200, 228, 1100, 1350));
+
+    // === 出口ドア ===
+    exitDoor = { x: 1320, y: 190, width: 40, height: 70 };
+}
+
+// ============================================
+// 描画関数
+// ============================================
+function drawBackground() {
+    // 水色の壁
+    ctx.fillStyle = COLORS.SKY_BLUE;
+    ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+
+    // 黄色い縦線（壁の区切り）
+    ctx.strokeStyle = COLORS.WALL_LINE;
+    ctx.lineWidth = 3;
+    for (let x = -camera.x % 120; x < CONFIG.WIDTH; x += 120) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, 260);
+        ctx.stroke();
+    }
+
+    // 横線（モールディング）
+    ctx.strokeStyle = COLORS.WALL_LINE;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 30);
+    ctx.lineTo(CONFIG.WIDTH, 30);
+    ctx.moveTo(0, 145);
+    ctx.lineTo(CONFIG.WIDTH, 145);
+    ctx.stroke();
+}
+
+function drawDecoration(d) {
+    const dx = d.x - camera.x;
+    if (dx + d.w < -10 || dx > CONFIG.WIDTH + 10) return;
+
+    switch (d.type) {
+        case 'door':
+            // ドア枠
+            ctx.fillStyle = COLORS.DOOR_DARK;
+            ctx.fillRect(dx - 3, d.y - 3, d.w + 6, d.h + 3);
+            // ドア本体
+            ctx.fillStyle = COLORS.DOOR_ORANGE;
+            ctx.fillRect(dx, d.y, d.w, d.h);
+            // パネル（上下2つ）
+            ctx.fillStyle = COLORS.DOOR_PANEL;
+            ctx.fillRect(dx + 4, d.y + 8, d.w - 8, 25);
+            ctx.fillRect(dx + 4, d.y + 38, d.w - 8, 25);
+            // ドアノブ
+            ctx.fillStyle = COLORS.KEY_GOLD;
+            ctx.beginPath();
+            ctx.arc(dx + d.w - 8, d.y + d.h / 2, 3, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+
+        case 'sofa':
+            // ソファ本体
+            ctx.fillStyle = COLORS.SOFA_PURPLE;
+            ctx.fillRect(dx, d.y + 12, d.w, d.h - 12);
+            // 背もたれ
+            ctx.fillRect(dx, d.y, d.w, 16);
+            // ハイライト
+            ctx.fillStyle = COLORS.SOFA_LIGHT;
+            ctx.fillRect(dx + 4, d.y + 16, d.w - 8, 8);
+            // 足
+            ctx.fillStyle = '#222';
+            ctx.fillRect(dx + 4, d.y + d.h - 4, 6, 6);
+            ctx.fillRect(dx + d.w - 10, d.y + d.h - 4, 6, 6);
+            break;
+
+        case 'table':
+            ctx.fillStyle = COLORS.TABLE_BLACK;
+            ctx.fillRect(dx, d.y, d.w, 6);
+            ctx.fillRect(dx + 4, d.y + 6, 5, d.h - 6);
+            ctx.fillRect(dx + d.w - 9, d.y + 6, 5, d.h - 6);
+            break;
+
+        case 'chair':
+            ctx.fillStyle = COLORS.CHAIR_BLACK;
+            ctx.fillRect(dx, d.y + 16, d.w, 5);
+            ctx.fillRect(dx + 2, d.y, 4, 20);
+            ctx.fillRect(dx + 3, d.y + 21, 4, 11);
+            ctx.fillRect(dx + d.w - 7, d.y + 21, 4, 11);
+            break;
+
+        case 'light':
+            // 燭台
+            ctx.fillStyle = COLORS.LIGHT_WHITE;
+            ctx.fillRect(dx, d.y + 10, d.w, 20);
+            ctx.fillRect(dx + 2, d.y + 5, d.w - 4, 8);
+            // 光
+            ctx.fillStyle = COLORS.LIGHT_GLOW;
+            ctx.globalAlpha = 0.5 + Math.sin(Date.now() / 300 + d.x) * 0.2;
+            ctx.beginPath();
+            ctx.arc(dx + d.w / 2, d.y + 8, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            break;
+    }
+}
+
+function drawPlatform(p) {
+    const dx = p.x - camera.x;
+    if (dx + p.width < 0 || dx > CONFIG.WIDTH) return;
+
+    // 床の上面
+    ctx.fillStyle = COLORS.FLOOR_RED;
+    ctx.fillRect(dx, p.y, p.width, 8);
+    // 床の下面
+    ctx.fillStyle = COLORS.FLOOR_DARK;
+    ctx.fillRect(dx, p.y + 8, p.width, p.height - 8);
+}
+
+function drawExitDoor() {
+    if (!exitDoor) return;
+    const dx = exitDoor.x - camera.x;
+    if (dx + exitDoor.width < 0 || dx > CONFIG.WIDTH) return;
+
+    const unlocked = keysCollected >= TOTAL_KEYS;
+
+    // 特別なドア
+    ctx.fillStyle = unlocked ? '#FFD700' : '#555';
+    ctx.fillRect(dx - 4, exitDoor.y - 4, exitDoor.width + 8, exitDoor.height + 4);
+    ctx.fillStyle = unlocked ? '#FFA500' : '#333';
+    ctx.fillRect(dx, exitDoor.y, exitDoor.width, exitDoor.height);
+
+    // EXIT表示
+    ctx.fillStyle = '#FFF';
+    ctx.font = '10px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('EXIT', dx + exitDoor.width / 2, exitDoor.y + 35);
+
+    if (!unlocked) {
+        ctx.fillText('🔒', dx + exitDoor.width / 2, exitDoor.y + 50);
+    } else {
+        // 光るエフェクト
+        ctx.fillStyle = `rgba(255,215,0,${0.3 + Math.sin(Date.now() / 150) * 0.2})`;
+        ctx.fillRect(dx - 2, exitDoor.y - 2, exitDoor.width + 4, exitDoor.height + 2);
+    }
+}
+
+function drawCharPortrait(type, x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(2, 2);
+
+    if (type === 'lupin') {
+        // 足
+        ctx.fillStyle = COLORS.LUPIN_PANTS;
+        ctx.fillRect(3, 22, 5, 10);
+        ctx.fillRect(8, 22, 5, 10);
+        // 体
+        ctx.fillStyle = COLORS.LUPIN_JACKET;
+        ctx.fillRect(2, 10, 12, 13);
+        ctx.fillStyle = COLORS.LUPIN_SHIRT;
+        ctx.fillRect(7, 11, 2, 8);
+        // 頭
+        ctx.fillStyle = COLORS.LUPIN_SKIN;
+        ctx.fillRect(3, 0, 10, 11);
+        ctx.fillStyle = COLORS.LUPIN_HAIR;
+        ctx.fillRect(3, -2, 10, 6);
+        ctx.fillRect(1, 2, 4, 6);
+        ctx.fillStyle = '#000';
+        ctx.fillRect(9, 4, 2, 2);
+    } else {
+        // 足
+        ctx.fillStyle = COLORS.GOEMON_ROBE;
+        ctx.fillRect(3, 20, 5, 12);
+        ctx.fillRect(8, 20, 5, 12);
+        ctx.fillRect(2, 8, 12, 13);
+        ctx.fillStyle = COLORS.GOEMON_BELT;
+        ctx.fillRect(2, 17, 12, 3);
+        // 刀
+        ctx.fillStyle = '#C0C0C0';
+        ctx.fillRect(15, 10, 2, 10);
+        // 頭
+        ctx.fillStyle = COLORS.GOEMON_SKIN;
+        ctx.fillRect(3, -2, 10, 11);
+        ctx.fillStyle = COLORS.GOEMON_HAIR;
+        ctx.fillRect(3, -5, 10, 8);
+        ctx.fillRect(11, -7, 4, 14);
+        ctx.fillStyle = '#000';
+        ctx.fillRect(9, 3, 2, 2);
+    }
+
+    ctx.restore();
+}
+
+// ============================================
+// サウンド
+// ============================================
+let audioCtx = null;
+let bgmPlaying = false;
+let bgmOscillators = [];
+
+function initAudio() {
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+// BGM再生
+function startBGM() {
+    if (bgmPlaying || !audioCtx) return;
+    bgmPlaying = true;
+
+    // ファミコン風BGMのメロディ
+    const melody = [
+        { note: 392, dur: 200 }, // G4
+        { note: 440, dur: 200 }, // A4
+        { note: 494, dur: 200 }, // B4
+        { note: 523, dur: 400 }, // C5
+        { note: 494, dur: 200 }, // B4
+        { note: 440, dur: 200 }, // A4
+        { note: 392, dur: 400 }, // G4
+        { note: 330, dur: 200 }, // E4
+        { note: 349, dur: 200 }, // F4
+        { note: 392, dur: 200 }, // G4
+        { note: 440, dur: 400 }, // A4
+        { note: 392, dur: 200 }, // G4
+        { note: 349, dur: 200 }, // F4
+        { note: 330, dur: 400 }, // E4
+        { note: 294, dur: 200 }, // D4
+        { note: 330, dur: 200 }, // E4
+        { note: 349, dur: 200 }, // F4
+        { note: 392, dur: 400 }, // G4
+        { note: 349, dur: 200 }, // F4
+        { note: 330, dur: 200 }, // E4
+        { note: 294, dur: 400 }, // D4
+    ];
+
+    // ベースライン
+    const bass = [
+        { note: 196, dur: 400 }, // G3
+        { note: 220, dur: 400 }, // A3
+        { note: 196, dur: 400 }, // G3
+        { note: 165, dur: 400 }, // E3
+        { note: 175, dur: 400 }, // F3
+        { note: 196, dur: 400 }, // G3
+        { note: 165, dur: 400 }, // E3
+        { note: 147, dur: 400 }, // D3
+        { note: 165, dur: 400 }, // E3
+        { note: 196, dur: 400 }, // G3
+        { note: 147, dur: 400 }, // D3
+    ];
+
+    function playBGMLoop() {
+        if (!bgmPlaying || !audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        let melodyTime = 0;
+        let bassTime = 0;
+
+        // メロディ
+        melody.forEach((n, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(n.note, now + melodyTime / 1000);
+            gain.gain.setValueAtTime(0.08, now + melodyTime / 1000);
+            gain.gain.setValueAtTime(0.08, now + (melodyTime + n.dur - 20) / 1000);
+            gain.gain.linearRampToValueAtTime(0, now + (melodyTime + n.dur) / 1000);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + melodyTime / 1000);
+            osc.stop(now + (melodyTime + n.dur) / 1000);
+            bgmOscillators.push(osc);
+            melodyTime += n.dur;
+        });
+
+        // ベース
+        bass.forEach((n, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(n.note, now + bassTime / 1000);
+            gain.gain.setValueAtTime(0.1, now + bassTime / 1000);
+            gain.gain.setValueAtTime(0.1, now + (bassTime + n.dur - 20) / 1000);
+            gain.gain.linearRampToValueAtTime(0, now + (bassTime + n.dur) / 1000);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + bassTime / 1000);
+            osc.stop(now + (bassTime + n.dur) / 1000);
+            bgmOscillators.push(osc);
+            bassTime += n.dur;
+        });
+
+        // ループ
+        const loopDuration = Math.max(melodyTime, bassTime);
+        setTimeout(playBGMLoop, loopDuration);
+    }
+
+    playBGMLoop();
+}
+
+function stopBGM() {
+    bgmPlaying = false;
+    bgmOscillators.forEach(osc => {
+        try { osc.stop(); } catch(e) {}
+    });
+    bgmOscillators = [];
+}
+
+function playSound(type) {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    switch (type) {
+        case 'jump':
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(200, now);
+            osc.frequency.exponentialRampToValueAtTime(400, now + 0.1);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.1);
+            break;
+        case 'attack':
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(300, now);
+            osc.frequency.exponentialRampToValueAtTime(100, now + 0.1);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.1);
+            break;
+        case 'hit':
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(500, now);
+            osc.frequency.exponentialRampToValueAtTime(150, now + 0.2);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.2);
+            break;
+        case 'key':
+            [523, 659, 784].forEach((f, i) => {
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.type = 'sine';
+                o.frequency.setValueAtTime(f, now + i * 0.1);
+                g.gain.setValueAtTime(0.1, now + i * 0.1);
+                g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.1 + 0.15);
+                o.connect(g);
+                g.connect(audioCtx.destination);
+                o.start(now + i * 0.1);
+                o.stop(now + i * 0.1 + 0.15);
+            });
+            break;
+        case 'damage':
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.exponentialRampToValueAtTime(50, now + 0.25);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+            osc.start(now);
+            osc.stop(now + 0.25);
+            break;
+        case 'shoot':
+            // ルパンの銃声
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(800, now);
+            osc.frequency.exponentialRampToValueAtTime(100, now + 0.08);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.1);
+            // ノイズ成分
+            const noise = audioCtx.createOscillator();
+            const noiseGain = audioCtx.createGain();
+            noise.type = 'square';
+            noise.frequency.setValueAtTime(1200, now);
+            noise.frequency.exponentialRampToValueAtTime(200, now + 0.05);
+            noiseGain.gain.setValueAtTime(0.15, now);
+            noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+            noise.connect(noiseGain);
+            noiseGain.connect(audioCtx.destination);
+            noise.start(now);
+            noise.stop(now + 0.08);
+            break;
+        case 'slash':
+            // 五右衛門の斬撃音
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(400, now);
+            osc.frequency.exponentialRampToValueAtTime(1200, now + 0.05);
+            osc.frequency.exponentialRampToValueAtTime(200, now + 0.15);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.2);
+            break;
+    }
+}
+
+// ============================================
+// ゲームロジック
+// ============================================
+function updateCamera() {
+    const target = player.x - CONFIG.WIDTH / 3;
+    camera.x = Math.max(0, Math.min(LEVEL_WIDTH - CONFIG.WIDTH, target));
+}
+
+function checkCollisions() {
+    // 銃弾と敵の衝突（ルパン）
+    for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        if (!b.alive) continue;
+        for (const e of enemies) {
+            if (!e.alive) continue;
+            if (b.collidesWith(e)) {
+                e.die();
+                b.alive = false;
+                break;
+            }
+        }
+    }
+
+    // 五右衛門の刀攻撃と敵
+    if (player.type === 'goemon' && player.attacking && !player.attackHit) {
+        const box = player.getAttackBox();
+        for (const e of enemies) {
+            if (!e.alive) continue;
+            if (box.x < e.x + e.width && box.x + box.width > e.x &&
+                box.y < e.y + e.height && box.y + box.height > e.y) {
+                e.die();
+                player.attackHit = true;
+            }
+        }
+    }
+
+    // プレイヤーと敵
+    for (const e of enemies) {
+        if (!e.alive) continue;
+        if (player.x < e.x + e.width && player.x + player.width > e.x &&
+            player.y < e.y + e.height && player.y + player.height > e.y) {
+            if (!player.invincible) player.takeDamage();
+        }
+    }
+
+    // 鍵
+    for (const k of items) {
+        if (k.collected) continue;
+        if (player.x < k.x + k.width && player.x + player.width > k.x &&
+            player.y < k.y + k.height && player.y + player.height > k.y) {
+            k.collected = true;
+            keysCollected++;
+            score += 500;
+            playSound('key');
+        }
+    }
+
+    // 出口
+    if (keysCollected >= TOTAL_KEYS) {
+        if (player.x < exitDoor.x + exitDoor.width && player.x + player.width > exitDoor.x &&
+            player.y < exitDoor.y + exitDoor.height && player.y + player.height > exitDoor.y) {
+            stageClear();
+        }
+    }
+}
+
+function updateUI() {
+    let life = '';
+    for (let i = 0; i < CONFIG.MAX_LIFE; i++) {
+        life += i < player.life ? '♥' : '♡';
+    }
+    document.getElementById('lifeDisplay').textContent = life;
+    document.getElementById('keyDisplay').textContent = `${keysCollected}/${TOTAL_KEYS}`;
+    document.getElementById('scoreDisplay').textContent = score;
+}
+
+function gameOver() {
+    gameState = 'gameover';
+    stopBGM();
+    document.getElementById('ui').classList.add('hidden');
+    document.getElementById('mobileControls').classList.add('hidden');
+    document.getElementById('finalScore').textContent = score;
+    document.getElementById('gameOverScreen').classList.remove('hidden');
+}
+
+function stageClear() {
+    gameState = 'clear';
+    stopBGM();
+    document.getElementById('ui').classList.add('hidden');
+    document.getElementById('mobileControls').classList.add('hidden');
+    document.getElementById('clearScore').textContent = score;
+    document.getElementById('clearScreen').classList.remove('hidden');
+}
+
+function startGame() {
+    gameState = 'playing';
+    score = 0;
+    keysCollected = 0;
+    player = new Player(30, 200, selectedChar);
+    createStage();
+    document.getElementById('selectScreen').classList.add('hidden');
+    document.getElementById('ui').classList.remove('hidden');
+    document.getElementById('mobileControls').classList.remove('hidden');
+    startBGM();
+}
+
+function returnToTitle() {
+    gameState = 'title';
+    stopBGM();
+    selectedChar = null;
+    player = null;
+    exitDoor = null;
+    platforms = [];
+    enemies = [];
+    items = [];
+    decorations = [];
+    bullets = [];
+    document.querySelectorAll('.char-card').forEach(c => c.classList.remove('selected'));
+    document.getElementById('confirmBtn').classList.add('hidden');
+    document.getElementById('titleScreen').classList.remove('hidden');
+    document.getElementById('selectScreen').classList.add('hidden');
+    document.getElementById('gameOverScreen').classList.add('hidden');
+    document.getElementById('clearScreen').classList.add('hidden');
+}
+
+// ============================================
+// メインループ
+// ============================================
+let lastTime = 0;
+
+function gameLoop(time) {
+    const dt = Math.min(time - lastTime, 50);
+    lastTime = time;
+
+    // 更新
+    if (gameState === 'playing') {
+        player.update(dt);
+        for (let i = enemies.length - 1; i >= 0; i--) {
+            enemies[i].update(dt);
+            if (!enemies[i].alive && enemies[i].deathTimer <= 0) {
+                enemies.splice(i, 1);
+            }
+        }
+        // 銃弾の更新
+        for (let i = bullets.length - 1; i >= 0; i--) {
+            bullets[i].update(dt);
+            if (!bullets[i].alive) {
+                bullets.splice(i, 1);
+            }
+        }
+        for (const k of items) k.update(dt);
+        updateCamera();
+        checkCollisions();
+        updateUI();
+    }
+
+    // 描画
+    drawBackground();
+    for (const d of decorations) drawDecoration(d);
+    drawExitDoor();
+    for (const p of platforms) drawPlatform(p);
+    for (const k of items) k.draw();
+    for (const e of enemies) e.draw();
+    // 銃弾の描画
+    for (const b of bullets) b.draw();
+    if (player && gameState === 'playing') player.draw();
+
+    // キャラ選択画面のポートレート
+    if (gameState === 'select') {
+        const lp = document.getElementById('lupinPortrait').getBoundingClientRect();
+        const gp = document.getElementById('goemonPortrait').getBoundingClientRect();
+        const cr = canvas.getBoundingClientRect();
+        drawCharPortrait('lupin', lp.left - cr.left + 20, lp.top - cr.top + 10);
+        drawCharPortrait('goemon', gp.left - cr.left + 20, gp.top - cr.top + 10);
+    }
+
+    requestAnimationFrame(gameLoop);
+}
+
+// ============================================
+// 入力
+// ============================================
+document.addEventListener('keydown', e => {
+    if (e.repeat) return;
+    switch (e.code) {
+        case 'ArrowLeft': case 'KeyA': keys.left = true; break;
+        case 'ArrowRight': case 'KeyD': keys.right = true; break;
+        case 'ArrowDown': case 'KeyS': keys.down = true; break;
+        case 'Space': keys.jump = true; e.preventDefault(); break;
+        case 'KeyZ': keys.attack = true; break;
+    }
+});
+
+document.addEventListener('keyup', e => {
+    switch (e.code) {
+        case 'ArrowLeft': case 'KeyA': keys.left = false; break;
+        case 'ArrowRight': case 'KeyD': keys.right = false; break;
+        case 'ArrowDown': case 'KeyS': keys.down = false; break;
+        case 'Space': keys.jump = false; break;
+        case 'KeyZ': keys.attack = false; break;
+    }
+});
+
+// モバイル
+function setupBtn(id, key) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+
+    const activate = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        initAudio();
+        keys[key] = true;
+        btn.classList.add('active');
+    };
+
+    const deactivate = (e) => {
+        e.preventDefault();
+        keys[key] = false;
+        btn.classList.remove('active');
+    };
+
+    btn.addEventListener('touchstart', activate, { passive: false });
+    btn.addEventListener('touchend', deactivate, { passive: false });
+    btn.addEventListener('touchcancel', deactivate, { passive: false });
+
+    // マウスでも動作するように（デバッグ用）
+    btn.addEventListener('mousedown', activate);
+    btn.addEventListener('mouseup', deactivate);
+    btn.addEventListener('mouseleave', deactivate);
+}
+setupBtn('btnLeft', 'left');
+setupBtn('btnRight', 'right');
+setupBtn('btnDown', 'down');
+setupBtn('btnJump', 'jump');
+setupBtn('btnAttack', 'attack');
+
+// UI
+document.getElementById('startBtn').addEventListener('click', () => {
+    initAudio();
+    gameState = 'select';
+    document.getElementById('titleScreen').classList.add('hidden');
+    document.getElementById('selectScreen').classList.remove('hidden');
+});
+
+document.querySelectorAll('.char-card').forEach(card => {
+    card.addEventListener('click', () => {
+        initAudio();
+        document.querySelectorAll('.char-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        selectedChar = card.dataset.char;
+        document.getElementById('confirmBtn').classList.remove('hidden');
+    });
+});
+
+document.getElementById('confirmBtn').addEventListener('click', () => { if (selectedChar) startGame(); });
+document.getElementById('retryBtn').addEventListener('click', () => { if (selectedChar) startGame(); });
+document.getElementById('titleBtn').addEventListener('click', returnToTitle);
+document.getElementById('clearTitleBtn').addEventListener('click', returnToTitle);
+
+// 開始
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>

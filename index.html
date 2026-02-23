@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ルパン三世 - THE SHOOTING</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- タイトル画面 -->
+    <div id="title-screen" class="screen active">
+        <div class="title-container">
+            <div class="title-logo">
+                <div class="title-sub">LUPIN THE 3RD</div>
+                <h1 class="title-main">ルパン三世</h1>
+                <div class="title-sub2">THE SHOOTING</div>
+            </div>
+            <div class="title-characters">
+                <div class="character lupin"></div>
+                <div class="character jigen"></div>
+                <div class="character goemon"></div>
+                <div class="character fujiko"></div>
+            </div>
+            <button id="start-btn" class="game-btn pulse">GAME START</button>
+            <div class="copyright">© MONKEY PUNCH / TMS</div>
+        </div>
+    </div>
+
+    <!-- キャラクター選択画面 -->
+    <div id="select-screen" class="screen">
+        <div class="select-container">
+            <h2 class="select-title">SELECT YOUR CHARACTER</h2>
+            <div class="character-select">
+                <div class="char-option" data-char="lupin">
+                    <div class="char-portrait lupin-portrait"></div>
+                    <div class="char-name">ルパン三世</div>
+                    <div class="char-weapon">ワルサーP38</div>
+                </div>
+                <div class="char-option" data-char="jigen">
+                    <div class="char-portrait jigen-portrait"></div>
+                    <div class="char-name">次元大介</div>
+                    <div class="char-weapon">S&W M19</div>
+                </div>
+                <div class="char-option" data-char="goemon">
+                    <div class="char-portrait goemon-portrait"></div>
+                    <div class="char-name">石川五ェ門</div>
+                    <div class="char-weapon">斬鉄剣</div>
+                </div>
+                <div class="char-option" data-char="fujiko">
+                    <div class="char-portrait fujiko-portrait"></div>
+                    <div class="char-name">峰不二子</div>
+                    <div class="char-weapon">FN ブローニング</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ゲーム画面 -->
+    <div id="game-screen" class="screen">
+        <canvas id="gameCanvas"></canvas>
+        <div id="game-ui">
+            <div class="ui-top">
+                <div class="score-display">
+                    <span class="label">SCORE</span>
+                    <span id="score">0</span>
+                </div>
+                <div class="stage-display">
+                    <span class="label">STAGE</span>
+                    <span id="stage">1</span>
+                </div>
+                <div class="life-display">
+                    <span class="label">LIFE</span>
+                    <div id="lives"></div>
+                </div>
+            </div>
+        </div>
+        <!-- モバイル用コントロール -->
+        <div id="mobile-controls">
+            <div class="control-left">
+                <div class="d-pad">
+                    <button class="d-btn up" data-dir="up">▲</button>
+                    <button class="d-btn left" data-dir="left">◀</button>
+                    <button class="d-btn right" data-dir="right">▶</button>
+                    <button class="d-btn down" data-dir="down">▼</button>
+                </div>
+            </div>
+            <div class="control-right">
+                <button id="fire-btn" class="action-btn fire">FIRE</button>
+                <button id="special-btn" class="action-btn special">SP</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ステージクリア画面 -->
+    <div id="clear-screen" class="screen">
+        <div class="clear-container">
+            <h2 class="clear-title">STAGE CLEAR!</h2>
+            <div class="clear-score">
+                <div>SCORE: <span id="clear-score">0</span></div>
+                <div>TIME BONUS: <span id="time-bonus">0</span></div>
+                <div class="total">TOTAL: <span id="total-score">0</span></div>
+            </div>
+            <button id="next-btn" class="game-btn">NEXT STAGE</button>
+        </div>
+    </div>
+
+    <!-- ゲームオーバー画面 -->
+    <div id="gameover-screen" class="screen">
+        <div class="gameover-container">
+            <h2 class="gameover-title">GAME OVER</h2>
+            <div class="final-score">
+                <div>FINAL SCORE</div>
+                <div id="final-score" class="score-value">0</div>
+            </div>
+            <button id="retry-btn" class="game-btn">RETRY</button>
+            <button id="title-btn" class="game-btn secondary">TITLE</button>
+        </div>
+    </div>
+
+    <!-- オーディオ要素 -->
+    <audio id="bgm-title" loop></audio>
+    <audio id="bgm-game" loop></audio>
+    <audio id="sfx-shot"></audio>
+    <audio id="sfx-hit"></audio>
+    <audio id="sfx-explosion"></audio>
+    <audio id="sfx-powerup"></audio>
+
+    <script src="audio.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
